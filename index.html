@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Smart Door Lock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #eef3f7;
+      --surface: #ffffff;
+      --surface-soft: #f8fbff;
+      --ink: #0b1622;
+      --muted: #4a6077;
+      --line: #d2dfed;
+      --accent: #007f8f;
+      --accent-2: #0059b2;
+      --ok: #198754;
+      --danger: #c62828;
+      --warn: #d97706;
+      --violet: #4f46e5;
+      --shadow: 0 24px 60px rgba(18, 52, 86, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Space Grotesk", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 18px 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: absolute;
+      width: 45vmax;
+      height: 45vmax;
+      border-radius: 50%;
+      filter: blur(6px);
+      z-index: -1;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      background: radial-gradient(circle at 30% 30%, #cceaf2 0%, #e8f6fa 45%, transparent 72%);
+      left: -16vmax;
+      top: -20vmax;
+    }
+
+    body::after {
+      background: radial-gradient(circle at 70% 70%, #d4e7ff 0%, #e7f0ff 45%, transparent 72%);
+      right: -14vmax;
+      bottom: -22vmax;
+    }
+
+    .panel {
+      width: min(920px, 100%);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.98));
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(3px);
+      animation: rise 0.6s ease;
+    }
+
+    .header {
+      padding: 24px 24px 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, rgba(0, 127, 143, 0.06), rgba(0, 89, 178, 0.03));
+    }
+
+    .title {
+      font-family: "Sora", sans-serif;
+      font-size: clamp(1.3rem, 2.8vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 9px;
+      line-height: 1.45;
+      font-size: 0.94rem;
+      max-width: 70ch;
+    }
+
+    .content {
+      display: grid;
+      gap: 16px;
+      padding: 18px 24px 24px;
+    }
+
+    .stats {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .stat-card {
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      border-radius: 14px;
+      padding: 12px;
+      animation: floatIn 0.5s ease both;
+    }
+
+    .stat-card:nth-child(2) {
+      animation-delay: 0.08s;
+    }
+
+    .stat-card:nth-child(3) {
+      animation-delay: 0.16s;
+    }
+
+    .stat-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .section-card {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #f7fbff);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-family: "Sora", sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .section-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .pin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .field input {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .pin-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .api-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+      box-shadow: 0 8px 20px rgba(12, 41, 69, 0.16);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .open { background: linear-gradient(135deg, #1a9b63, #198754); color: #fff; }
+    .close { background: linear-gradient(135deg, #d43b3b, #b91c1c); color: #fff; }
+    .update { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+    .alt { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
+    .violet { background: linear-gradient(135deg, var(--violet), #312e81); color: #fff; }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 127, 143, 0.16);
+    }
+
+    .status-box {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f9fcff;
+      padding: 14px;
+      color: #15324d;
+      white-space: pre-wrap;
+      min-height: 120px;
+      line-height: 1.45;
+      font-size: 0.92rem;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.83rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes floatIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes drift {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(18px); }
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.38; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0.38; transform: scale(0.9); }
+    }
+
+    @media (max-width: 860px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        grid-template-columns: 1fr;
+      }
+
+      .pin-grid,
+      .pin-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .header, .content {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .pin-row { flex-direction: column; }
+
+      .meta {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="panel">
+    <header class="header">
+      <h1 class="title">Smart Door Lock Dashboard</h1>
+      <p class="subtitle">
+        Multi-layer authentication system with RFID, PIN, and fingerprint support.
+        Use this panel to control the lock, check live status updates, and update the active PIN.
+      </p>
+    </header>
+
+    <main class="content">
+      <section class="stats">
+        <article class="stat-card">
+          <p class="stat-title">Door</p>
+          <p class="stat-value" id="doorState">Unknown</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-title">Lock</p>
+          <p class="stat-value" id="lockState">Unknown</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-title">Motion</p>
+          <p class="stat-value" id="motionState">Unknown</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-title">Last Event</p>
+          <p class="stat-value" id="lastEvent">Waiting for device...</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-title">PIN Length</p>
+          <p class="stat-value" id="pinLen">Unknown</p>
+        </article>
+      </section>
+
+      <div class="api-row">
+        <input type="text" id="apiBase" placeholder="Device API base URL (ex: http://192.168.8.112)" />
+        <button class="update" onclick="saveApiBase()">Save Device IP</button>
+      </div>
+
+      <div class="actions">
+        <button class="open" onclick="sendCmd('open')">Open Door</button>
+        <button class="alt" onclick="sendCmd('unlock')">Unlock</button>
+        <button class="close" onclick="sendCmd('close')">Close Door</button>
+        <button class="close" onclick="sendCmd('lock')">Lock</button>
+      </div>
+
+      <section class="section-card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Light Control</div>
+            <div class="section-note">Manual light control. Light also auto-triggers on motion detection.</div>
+          </div>
+          <span class="pill">Lighting</span>
+        </div>
+
+        <div class="actions" style="grid-template-columns: 1fr 1fr; gap: 10px;">
+          <button class="update" onclick="sendCmd('lighton')">💡 Light ON</button>
+          <button class="close" onclick="sendCmd('lightoff')">💡 Light OFF</button>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <div class="section-head">
+          <div>
+            <div class="section-title">PIN Control</div>
+            <div class="section-note">Use 4-8 digits. The new PIN is saved in EEPROM on the UNO.</div>
+          </div>
+          <span class="pill">Web PIN tools</span>
+        </div>
+
+        <div class="pin-grid">
+          <div class="field">
+            <label for="pinValue">Enter PIN</label>
+            <input type="text" id="pinValue" inputmode="numeric" placeholder="1234" maxlength="8" />
+          </div>
+          <div class="field">
+            <label for="newPinValue">New PIN</label>
+            <input type="text" id="newPinValue" inputmode="numeric" placeholder="5678" maxlength="8" />
+          </div>
+        </div>
+
+        <div class="pin-actions">
+          <button class="violet" onclick="unlockWithPin()">Unlock with PIN</button>
+          <button class="update" onclick="changePin()">Update PIN</button>
+        </div>
+      </section>
+
+      <div id="status" class="status-box">Waiting for device...</div>
+      <div class="meta">
+        <span class="pill"><span class="pulse"></span> Auto-refresh every 2 seconds</span>
+        <span id="updateAt">Last update: --:--:--</span>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    const DEFAULT_API_BASE = 'http://192.168.4.1';
+    let previousAlarm = '0';
+    let lastPlayedEvent = '';
+
+    // === AUDIO FEEDBACK FUNCTIONS ===
+    function playSuccessBeep() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const gain = ctx.createGain();
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+
+      // Two-tone success: 800Hz then 1200Hz
+      osc1.frequency.value = 800;
+      osc2.frequency.value = 1200;
+      osc1.type = 'sine';
+      osc2.type = 'sine';
+
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.15);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(ctx.currentTime);
+      osc1.stop(ctx.currentTime + 0.1);
+      osc2.start(ctx.currentTime + 0.08);
+      osc2.stop(ctx.currentTime + 0.15);
+    }
+
+    function playErrorBuzzer() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      // Error buzz: low 400Hz with saw wave
+      osc.type = 'sawtooth';
+      osc.frequency.value = 400;
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    }
+
+    function playAlarmBeep() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        return;
+      }
+
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'square';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.26);
+    }
+
+    function normalizeBase(url) {
+      return url.trim().replace(/\/+$/, '');
+    }
+
+    function getApiBase() {
+      const input = document.getElementById('apiBase').value;
+      const base = normalizeBase(input);
+      return base || DEFAULT_API_BASE;
+    }
+
+    function apiUrl(path) {
+      return getApiBase() + path;
+    }
+
+    function saveApiBase() {
+      const base = getApiBase();
+      localStorage.setItem('doorApiBase', base);
+      refreshStatus();
+    }
+
+    function loadApiBase() {
+      const saved = localStorage.getItem('doorApiBase');
+      document.getElementById('apiBase').value = saved || DEFAULT_API_BASE;
+    }
+
+    function parseStatus(raw) {
+      const lines = raw.split('\n');
+      const map = {};
+
+      lines.forEach((line) => {
+        const idx = line.indexOf('=');
+        if (idx > -1) {
+          const key = line.slice(0, idx).trim();
+          const value = line.slice(idx + 1).trim();
+          map[key] = value;
+        }
+      });
+
+      return map;
+    }
+
+    function setClockStamp() {
+      const now = new Date();
+      document.getElementById('updateAt').textContent =
+        'Last update: ' + now.toLocaleTimeString();
+    }
+
+    function renderStatus(raw) {
+      document.getElementById('status').textContent = raw;
+
+      const data = parseStatus(raw);
+      document.getElementById('doorState').textContent = data.door || 'Unknown';
+      document.getElementById('lockState').textContent = data.lock || 'Unknown';
+      document.getElementById('motionState').textContent = data.motion || 'Unknown';
+      document.getElementById('lastEvent').textContent = data.last || 'No events';
+      document.getElementById('pinLen').textContent = data.pinlen || 'Unknown';
+
+      const currentAlarm = data.alarm || '0';
+      if (currentAlarm === '1' && previousAlarm !== '1') {
+        playAlarmBeep();
+      }
+      previousAlarm = currentAlarm;
+
+      // === SOUND FEEDBACK FOR AUTH EVENTS ===
+      const lastEvent = data.last || '';
+      if (lastEvent !== lastPlayedEvent) {
+        // Success events
+        if (lastEvent.includes('RFID_CARD_OK') || 
+            lastEvent.includes('KEYPAD_PIN_OK') || 
+            lastEvent.includes('FINGER_OK') ||
+            lastEvent.includes('WEB_OPEN') ||
+            lastEvent.includes('WEB_PIN_OK') ||
+            lastEvent.includes('RFID_ENROLLED')) {
+          playSuccessBeep();
+        }
+        // Failure/deny events
+        else if (lastEvent.includes('RFID_DENIED') || 
+                 lastEvent.includes('KEYPAD_PIN_FAIL') || 
+                 lastEvent.includes('FINGERPRINT_FAIL') ||
+                 lastEvent.includes('WEB_PIN_FAIL') ||
+                 lastEvent.includes('PIN_INVALID')) {
+          playErrorBuzzer();
+        }
+      }
+      lastPlayedEvent = lastEvent;
+
+      const statusBox = document.getElementById('status');
+      const isOpen = data.door === 'OPEN' || data.door === 'UNLOCKED';
+      statusBox.style.borderColor = isOpen ? '#9fd8bd' : '#d2dfed';
+      statusBox.style.background = isOpen ? '#f3fff8' : '#f9fcff';
+      setClockStamp();
+    }
+
+    function sendCmd(cmd) {
+      fetch(apiUrl('/' + cmd), { cache: 'no-store' })
+        .then((res) => res.text())
+        .then((data) => {
+          renderStatus(data);
+        })
+        .catch(() => {
+          renderStatus('door=UNKNOWN\nlock=UNKNOWN\nmotion=UNKNOWN\nlast=Device not reachable');
+        });
+    }
+
+    function unlockWithPin() {
+      const value = document.getElementById('pinValue').value.trim();
+      fetch(apiUrl('/pin?value=' + encodeURIComponent(value)), { cache: 'no-store' })
+        .then((res) => res.text())
+        .then((data) => renderStatus(data))
+        .catch(() => renderStatus('door=UNKNOWN\nlock=UNKNOWN\nmotion=UNKNOWN\nlast=Device not reachable'));
+    }
+
+    function changePin() {
+      const value = document.getElementById('newPinValue').value.trim();
+      fetch(apiUrl('/setpin?value=' + encodeURIComponent(value)), { cache: 'no-store' })
+        .then((res) => res.text())
+        .then((data) => renderStatus(data))
+        .catch(() => renderStatus('door=UNKNOWN\nlock=UNKNOWN\nmotion=UNKNOWN\nlast=Device not reachable'));
+    }
+
+    function refreshStatus() {
+      fetch(apiUrl('/status'), { cache: 'no-store' })
+        .then((res) => res.text())
+        .then((data) => {
+          renderStatus(data);
+        })
+        .catch(() => {
+          renderStatus('door=UNKNOWN\nlock=UNKNOWN\nmotion=UNKNOWN\npinlen=Unknown\nlast=Waiting for ESP8266 web server');
+        });
+    }
+
+    loadApiBase();
+    setInterval(refreshStatus, 2000);
+    refreshStatus();
+  </script>
+</body>
+</html>
